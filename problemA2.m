@@ -82,6 +82,8 @@ smoothedBasinKernel = gshs_grid(basinKernelShCoeffCsGrid, deg2rad(lonBounds),...
 meanLatDiff = deg2rad(mean(diff(latBounds))) * ones(size(latBounds));
 meanLonDiff = deg2rad(mean(diff(lonBounds))) * ones(size(lonBounds));
 cellArea = (sin(deg2rad(latBounds+90)) .* meanLatDiff)' * meanLonDiff;
+cellAreaSteradians = cellArea;
+greenlandAreaSteradians = sum(cellArea(basinKernel == 1));
 % Convert cell area from steradians to km
 cellArea = cellArea * (constants.EARTH_RADIUS/1000)^2;
 greenlandArea = sum(cellArea(basinKernel == 1));             
@@ -117,29 +119,26 @@ end
 
 averageYearlyLossGs450 = diff(volumeGs450)./diff([graceMonthlyTvg.dataDecimalYear]);
 
-% Calculate volume via smoothed basin average
-ewhConstant = ((constants.EARTH_RADIUS * constants.AVG_EARTH_DENSITY) /...
-    (3 * constants.WATER_DENSITY * greenlandArea)) .*...
-    ((2 * (1:60)' + 1) ./ (1 + loadLoveNumbers.k(1:60)));
-% Map constant to degree order of Cnm and Snm
+
+% Map load Love kn to degree vector of GRACE data
 for uu = 1:60
     degreeIndexes = find(graceMonthlyTvg(kk).degree == uu);
-    temp(degreeIndexes) = ewhConstant(uu);
+    temp(degreeIndexes) = loadLoveNumbers.k(uu);
     degreeIndexes = [];
 end
-ewhConstant = temp';
+temp = temp';
+% Calculate volume via smoothed basin average
+ewhConstant = ((constants.EARTH_RADIUS * constants.AVG_EARTH_DENSITY) /...
+    (3 * constants.WATER_DENSITY * (greenlandAreaSteradians))) .*...
+    ((2 * graceMonthlyTvg(1).degree + 1) ./ (1 + temp));
+
+basinAverageEwh = ((4*pi*ewhConstant .* basinKernelShCoeff.Cnm)' * [graceMonthlyTvg.Cnm]) + ...
+    ((4*pi*ewhConstant .* basinKernelShCoeff.Snm)' * [graceMonthlyTvg.Snm]);
 for yy = 1:numFiles
-    graceMonthlyTvg(yy).EwhCnm = (ewhConstant .* basinKernelShCoeff.Cnm * 4 * pi .*graceMonthlyTvg(yy).Cnm);
-    graceMonthlyTvg(yy).EwhSnm = (ewhConstant .* basinKernelShCoeff.Snm * 4 * pi .*graceMonthlyTvg(yy).Snm);
-    graceMonthlyTvg(yy).ewhCsFormat = vec2cs([graceMonthlyTvg(yy).degree graceMonthlyTvg(yy).order]',...
-        graceMonthlyTvg(yy).EwhCnm' , graceMonthlyTvg(yy).EwhSnm');
-    ewh(yy).basinAverage = gshs_grid(graceMonthlyTvg(yy).ewhCsFormat, deg2rad(lonBounds),...
-        deg2rad(latBounds)*-1, constants.EARTH_RADIUS, 'height', 0, 'max_lm',...
-        60, 'quant', 'water', 'sub_WGS84', false)./1000;
     if yy == 1
-        volumeSmoothedKernel(yy) = sum(sum(ewh(yy).basinAverage .*cellArea .* smoothedBasinKernel))/greenlandArea;
+        volumeSmoothedKernel(yy) = sum(sum(basinAverageEwh(yy) .*cellArea .* smoothedBasinKernel))/greenlandArea;
     else
-        volumeSmoothedKernel(yy) = volumeSmoothedKernel(yy-1) + sum(sum(ewh(yy).basinAverage .*cellArea .* smoothedBasinKernel))/greenlandArea;
+        volumeSmoothedKernel(yy) = volumeSmoothedKernel(yy-1) + sum(sum(basinAverageEwh(yy) .*cellArea .* smoothedBasinKernel))/greenlandArea;
     end
 end
 
@@ -198,16 +197,6 @@ setm(gca,'MLabelParallel','south')
 set(gca,'fontsize',16,'fontweight','bold');
 setm(gca,'fontsize',16,'fontweight','bold');
 title('Equivalent Water Height with 450 km Gaussian Filter, n = 60 [m]')
-
-figure 
-worldmap world;
-geoshow(latGrid,lonGrid,ewh(end).basinAverage,'DisplayType', 'texturemap');
-colorbar;colormap(redblue(600))
-hold on;geoshow(coastlat, coastlon,'DisplayType','line', 'Color','black');
-setm(gca,'MLabelParallel','south')
-set(gca,'fontsize',16,'fontweight','bold');
-setm(gca,'fontsize',16,'fontweight','bold');
-title('Equivalent Water Height with Basin Averaging, n = 60 [m]')
 
 figure
 scatter([graceMonthlyShCoeff.dataDatetime], volumeGs150)
