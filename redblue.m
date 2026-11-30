@@ -31,4 +31,5 @@ else
     g = [g; 1; flipud(g)];
     b = flipud(r);
 end
-c = [r g b]; 
+c = flipud([r g b]); 
+end
