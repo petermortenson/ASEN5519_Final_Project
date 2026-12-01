@@ -64,6 +64,13 @@ function [W_C, W_S, Hbar] = basinAverage(n, t, dC, dS, lon, lat, border, kn, con
     wC = frac .* W_C' * 4*pi;       % Remove 4 pi normalization
     wS = frac .* W_S' * 4*pi;       % Remove 4 pi normalization
     Hbar = (wC' * dC) + (wS' * dS);
+
+    fprintf('frac \t : %d x %d \n', size(frac))
+    fprintf('W_C \t : %d x %d \n', size(W_C))
+    fprintf('W_S \t : %d x %d \n', size(W_S))
+    fprintf('wC \t : %d x %d \n', size(wC))
+    fprintf('wS \t : %d x %d \n', size(wS))
+    fprintf('Hbar \t : %d x %d \n', size(Hbar))
     
     % Plot H
     fig = figure();
@@ -76,6 +83,6 @@ function [W_C, W_S, Hbar] = basinAverage(n, t, dC, dS, lon, lat, border, kn, con
     
     % Save figure if input figure path is valid
     if isa(figPath, 'char') || isa(figPath, 'string')
-        saveas(fig, fullfile(figPath, 'CaliforniaSurfaceMass.png'))
+        exportgraphics(fig, fullfile(figPath, 'CaliforniaSurfaceMass.png'), 'Resolution', 300);
     end
 end

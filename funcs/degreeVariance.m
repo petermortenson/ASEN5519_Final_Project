@@ -42,7 +42,7 @@ function degVar = degreeVariance(n, C, S, figPath)
     
     % Save figure if input figure path is valid
     if isa(figPath, 'char') || isa(figPath, 'string')
-        saveas(fig, fullfile(figPath, 'degreeVariance.png'))
+        exportgraphics(fig, fullfile(figPath, 'degreeVariance.png'), 'Resolution', 300);
     end
 
 end

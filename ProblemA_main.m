@@ -27,16 +27,11 @@ paths.gracePath       = 'data/GRACE_GRACE-FO_L2';     % Path to unzipped GRACE S
 paths.llnPath         = 'PREM-LLNs-complete-2.dat';   % File with LLNs
 paths.helperFcns      = 'funcs';                      % Path to helper functions
 paths.shbundlePath    = 'shbundle-library';           % Path to SH bundle tools
-paths.figPath         = 'figures/ProblemA1';          % Directory to save figures
-
 
 % Add helpers/tools to path
 addpath(genpath(paths.dataPath), '-end')
 addpath(genpath(paths.helperFcns), '-end')
 addpath(genpath(paths.shbundlePath), '-end')
-
-% Create figure directory if not existent
-[~, ~] = mkdir(paths.figPath)
 
 fprintf('\t done \n')
 
@@ -72,6 +67,10 @@ fprintf('\t done \n')
 
 fprintf('Running Part 1...\t')
 
+% Create figure directory if not existent
+paths.figPath   = 'figures/ProblemA1';          % Directory to save figures
+[~, ~]          = mkdir(paths.figPath);
+
 % Compute TVG coefficients, reference to mean
 dCnm = Cnm - mean(Cnm, 2);
 dSnm = Snm - mean(Snm, 2);
@@ -87,6 +86,9 @@ dCnm_Ann_s = dC_TVG(:,4);   dSnm_Ann_s = dS_TVG(:,4);   % Annual amplitude sin t
 
 % Calculate and plot TVG linear trend variance
 degVar = degreeVariance(n, dCnm_tr, dSnm_tr, paths.figPath);
+
+% Plot geoid height rate
+plotSurf(lon_GIA, flip(lat_GIA), km0_GIA', [], [], [], 'Geoid Height Rate', 'm/year', paths.figPath)
 
 % GIA GSHA
 dCS_GIA = gsha(km0_GIA', 'ls', 'cell', max(n))/const.R;
@@ -105,12 +107,21 @@ plotSurf(lon, lat, H*100, [-2,2], [], [], 'Surface Mass Change', 'cm EWH per yea
 fprintf('\t done \n')
 
 
+%% PART 2: Greenland Ice Sheet Mass Loss
+
+% fprintf('Running Part 2...\t')
+% 
+% graceMonthlyShCoeff = getGraceMonthlyShCoeff(paths.gracePath);
+% problemA2(graceMonthlyShCoeff)
+% 
+% fprintf('\t done \n')
 
 %% PART 3: Terrestrial Water Storage and Groundwater Storage Changes in California
 
 fprintf('Running Part 3...\t')
 
-paths.figPath         = 'figures/ProblemA3';          % Directory to save figures
+paths.figPath   = 'figures/ProblemA3';          % Directory to save figures
+[~, ~]          = mkdir(paths.figPath);
 
 % Calculate GIA time series, reference to mean
 tMean = mean(graceTime);

@@ -12,6 +12,8 @@
 %           figPath     : Path to save figs; unsaved if empty (string)
 % Output:
 %           (None)
+% Saves:
+%           One figure saved to specified file path.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 function [] = plotSurf(lon, lat, Z, colorLim, lonLim, latLim, var, units, figPath)
@@ -76,8 +78,8 @@ function [] = plotSurf(lon, lat, Z, colorLim, lonLim, latLim, var, units, figPat
     setm(gca, 'MLineLocation', 90);
     setm(gca, 'PLineLocation', 45);
     setm(gca, 'MLabelLocation', 90);
-    title(sprintf('%s %s', var, units));
+    % title(sprintf('%s %s', var, units));
     if isa(figPath, 'char') || isa(figPath, 'string')
-        saveas(fig, fullfile(figPath, sprintf('%s.png', var)))
+        exportgraphics(fig, fullfile(figPath, sprintf('%s.png', var)), 'Resolution', 300);
     end
 end

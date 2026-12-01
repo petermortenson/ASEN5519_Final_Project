@@ -37,8 +37,8 @@ function [] = waterStorageComponents(storageMatrix, t, TWS, A, figPath)
     smoothGWS = movmean(GWS, 12);           % 12-month moving mean
 
     % Central Valley Aquifer storage volume
-    volGWS = GWS * A;           % GWS volume (m^3)
-    volGWS_smooth = smoothGWS * A;           % GWS volume (m^3)
+    volGWS = GWS * A * 1e6;           % GWS volume (m^3)
+    volGWS_smooth = smoothGWS * A * 1e6;           % GWS volume (m^3)
     
     % Plot TWS components
     fig1 = figure();
@@ -56,9 +56,9 @@ function [] = waterStorageComponents(storageMatrix, t, TWS, A, figPath)
     
     % Plot GWS
     fig2 = figure();
-    plot(tWS, GWS, 'LineWidth', 2, 'DisplayName', 'Annual')
+    plot(tWS, GWS, 'LineWidth', 2, 'DisplayName', 'Monthly')
     hold on;
-    plot(tWS, smoothGWS, 'LineWidth', 2, 'DisplayName', '12-year smoothed')
+    plot(tWS, smoothGWS, 'LineWidth', 2, 'DisplayName', '12-month smoothed')
     xlim([tWS(1), tWS(end)])
     xlabel('Time')
     ylabel('m EWH')
@@ -68,9 +68,9 @@ function [] = waterStorageComponents(storageMatrix, t, TWS, A, figPath)
 
     % Plot GWS volume
     fig3 = figure();
-    plot(tWS, volGWS / (1000^3), 'LineWidth', 2, 'DisplayName', 'Annual')
+    plot(tWS, volGWS / (1000^3), 'LineWidth', 2, 'DisplayName', 'Monthly')
     hold on;
-    plot(tWS, volGWS_smooth / (1000^3), 'LineWidth', 2, 'DisplayName', '12-year smoothed')
+    plot(tWS, volGWS_smooth / (1000^3), 'LineWidth', 2, 'DisplayName', '12-month smoothed')
     xlim([tWS(1), tWS(end)])
     xlabel('Time')
     ylabel('km$^3$', 'Interpreter', 'latex')
@@ -79,8 +79,8 @@ function [] = waterStorageComponents(storageMatrix, t, TWS, A, figPath)
     legend()
     
     if ~isempty(figPath)
-        saveas(fig1, fullfile(figPath, 'CaliforniaTWS_components.png'))
-        saveas(fig2, fullfile(figPath, 'CaliforniaGW.png'))
-        saveas(fig3, fullfile(figPath, 'CaliforniaGW_volume.png'))
+        exportgraphics(fig1, fullfile(figPath, 'CaliforniaTWS_components.png'), 'Resolution', 300);
+        exportgraphics(fig2, fullfile(figPath, 'CaliforniaGW.png'), 'Resolution', 300);
+        exportgraphics(fig3, fullfile(figPath, 'CaliforniaGW_volume.png'), 'Resolution', 300);
     end
 end
