@@ -20,11 +20,12 @@ end
 
 % Get GIA netcdf data
 geoidReboundRate = ncread(".\data\Tellus_GIA_L3_PELTIER_ICE6G-D_1-DEG_v1.0.nc", "GIA_mass_rate_0km_smooth");
-latBounds = -89:1:90;
-lonBounds = 0:1:359;
+latBounds = ncread('.\data\Tellus_GIA_L3_PELTIER_ICE6G-D_1-DEG_v1.0.nc','lat');
+lonBounds = ncread('.\data\Tellus_GIA_L3_PELTIER_ICE6G-D_1-DEG_v1.0.nc','lon');
 [lonGrid, latGrid] = meshgrid(lonBounds, latBounds);
+geoidReboundRate = flip(geoidReboundRate, 2);
 
-giaShCoeffCsGrid = gsha(geoidReboundRate', 'ls', 'cell', 60);
+giaShCoeffCsGrid = gsha(geoidReboundRate', 'ls', 'cell', 60)/constants.EARTH_RADIUS;
 
 [giaShCoeff.Cnm, giaShCoeff.Snm, degreeOrder] = cs2vec(giaShCoeffCsGrid);
 giaShCoeff.Cnm = giaShCoeff.Cnm';
@@ -34,15 +35,10 @@ giaShCoeff.order = degreeOrder(2,:)';
 
 % Correct TVG SH coefficients for GIA
 for jj = 1:numFiles
-    if jj == 1
-        graceMonthlyTvg(jj).Cnm = graceMonthlyTvg(jj).Cnm;
-        graceMonthlyTvg(jj).Snm = graceMonthlyTvg(jj).Snm;
-    else
-        graceMonthlyTvg(jj).Cnm = graceMonthlyTvg(jj).Cnm + (giaShCoeff.Cnm...
-            * (graceMonthlyTvg(jj).dataDecimalYear - graceMonthlyTvg(jj-1).dataDecimalYear));
-        graceMonthlyTvg(jj).Snm = graceMonthlyTvg(jj).Snm + (giaShCoeff.Snm...
-            * (graceMonthlyTvg(jj).dataDecimalYear - graceMonthlyTvg(jj-1).dataDecimalYear));
-    end
+    graceMonthlyTvg(jj).Cnm = graceMonthlyTvg(jj).Cnm - (giaShCoeff.Cnm...
+        * (graceMonthlyTvg(jj).dataDecimalYear - graceMonthlyTvg(1).dataDecimalYear));
+    graceMonthlyTvg(jj).Snm = graceMonthlyTvg(jj).Snm - (giaShCoeff.Snm...
+        * (graceMonthlyTvg(jj).dataDecimalYear - graceMonthlyTvg(1).dataDecimalYear));
 end
 
 % Calculate weights to perform Gaussian smoothing
@@ -81,8 +77,8 @@ smoothedBasinKernel = gshs_grid(basinKernelShCoeffCsGrid, deg2rad(lonBounds),...
 % Calculate kernel surface area
 meanLatDiff = deg2rad(mean(diff(latBounds))) * ones(size(latBounds));
 meanLonDiff = deg2rad(mean(diff(lonBounds))) * ones(size(lonBounds));
-cellArea = (sin(deg2rad(latBounds+90)) .* meanLatDiff)' * meanLonDiff;
-cellAreaSteradians = cellArea;
+cellArea = (sin(deg2rad(latBounds+90)) .* meanLatDiff) * meanLonDiff';
+% Need in units of steradian for basin averaging approach
 greenlandAreaSteradians = sum(cellArea(basinKernel == 1));
 % Convert cell area from steradians to km
 cellArea = cellArea * (constants.EARTH_RADIUS/1000)^2;
@@ -96,6 +92,7 @@ for nn = 1:numFiles
     graceMonthlyTvg(nn).csFormatGs450 = vec2cs([graceMonthlyTvg(nn).degree graceMonthlyTvg(nn).order]',...
         graceMonthlyTvg(nn).CnmGs450' , graceMonthlyTvg(nn).SnmGs450');
     
+    % Divide each by 1000 to convert from m to km
     ewh(nn).gs150 = gshs_grid(graceMonthlyTvg(nn).csFormatGs150, deg2rad(lonBounds),...
         deg2rad(latBounds)*-1, constants.EARTH_RADIUS, 'height', 0, 'max_lm',...
         60, 'quant', 'water', 'sub_WGS84', false)./1000;
@@ -109,15 +106,34 @@ if nn == 1
     volumeGs150(nn) = sum(sum(ewh(nn).gs150 .* cellArea .* basinKernel))/greenlandArea;
     volumeGs300(nn) = sum(sum(ewh(nn).gs300 .* cellArea .* basinKernel))/greenlandArea;
     volumeGs450(nn) = sum(sum(ewh(nn).gs450 .* cellArea .* basinKernel))/greenlandArea;
+
+    seaLevelRiseGs150(nn) = sum(sum(ewh(nn).gs150 .* cellArea))/constants.GLOBAL_OCEAN_SURFACE_AREA;
+    seaLevelRiseGs300(nn) = sum(sum(ewh(nn).gs300 .* cellArea))/constants.GLOBAL_OCEAN_SURFACE_AREA;
+    seaLevelRiseGs450(nn) = sum(sum(ewh(nn).gs450 .* cellArea))/constants.GLOBAL_OCEAN_SURFACE_AREA;
 else
     volumeGs150(nn) = volumeGs150(nn-1) + sum(sum(ewh(nn).gs150 .* cellArea .* basinKernel))/greenlandArea;
     volumeGs300(nn) = volumeGs300(nn-1) + sum(sum(ewh(nn).gs300 .* cellArea .* basinKernel))/greenlandArea;
     volumeGs450(nn) = volumeGs450(nn-1) + sum(sum(ewh(nn).gs450 .* cellArea .* basinKernel))/greenlandArea;
+
+    seaLevelRiseGs150(nn) = seaLevelRiseGs150(nn-1) + sum(sum(ewh(nn).gs150 .* cellArea))/constants.GLOBAL_OCEAN_SURFACE_AREA;
+    seaLevelRiseGs300(nn) = seaLevelRiseGs300(nn-1) + sum(sum(ewh(nn).gs300 .* cellArea))/constants.GLOBAL_OCEAN_SURFACE_AREA;
+    seaLevelRiseGs450(nn) = seaLevelRiseGs450(nn-1) + sum(sum(ewh(nn).gs450 .* cellArea))/constants.GLOBAL_OCEAN_SURFACE_AREA;
 end
     
 end
 
-averageYearlyLossGs450 = diff(volumeGs450)./diff([graceMonthlyTvg.dataDecimalYear]);
+% Find linear fit to volume change
+[linearFitGs150, fitErrorGs150] = polyfit([graceMonthlyTvg.dataDecimalYear], volumeGs150, 1);
+[linearFitGs300, fitErrorGs300] = polyfit([graceMonthlyTvg.dataDecimalYear], volumeGs300, 1);
+[linearFitGs450, fitErrorGs450] = polyfit([graceMonthlyTvg.dataDecimalYear], volumeGs450, 1);
+
+ylinearFitGs150 = linearFitGs150(1)*[graceMonthlyTvg.dataDecimalYear] + linearFitGs150(2);
+ylinearFitGs300 = linearFitGs300(1)*[graceMonthlyTvg.dataDecimalYear] + linearFitGs300(2);
+ylinearFitGs450 = linearFitGs450(1)*[graceMonthlyTvg.dataDecimalYear] + linearFitGs450(2);
+
+averageYearlyLossGs150 = mean(diff(volumeGs150)./diff([graceMonthlyTvg.dataDecimalYear]));
+averageYearlyLossGs300 = mean(diff(volumeGs300)./diff([graceMonthlyTvg.dataDecimalYear]));
+averageYearlyLossGs450 = mean(diff(volumeGs450)./diff([graceMonthlyTvg.dataDecimalYear]));
 
 
 % Map load Love kn to degree vector of GRACE data
@@ -141,6 +157,11 @@ for yy = 1:numFiles
         volumeSmoothedKernel(yy) = volumeSmoothedKernel(yy-1) + sum(sum(basinAverageEwh(yy) .*cellArea .* smoothedBasinKernel))/greenlandArea;
     end
 end
+
+[linearFitBasin, fitErrorBasin] = polyfit([graceMonthlyTvg.dataDecimalYear], volumeSmoothedKernel, 1);
+ylinearFitBasin = linearFitBasin(1)*[graceMonthlyTvg.dataDecimalYear] + linearFitBasin(2);
+
+averageYearlyLossBasin = mean(diff(volumeSmoothedKernel)./diff([graceMonthlyTvg.dataDecimalYear]));
 
 figure
 imagesc(lonBounds,latBounds,basinKernel);
@@ -199,28 +220,56 @@ setm(gca,'fontsize',16,'fontweight','bold');
 title('Equivalent Water Height with 450 km Gaussian Filter, n = 60 [m]')
 
 figure
-scatter([graceMonthlyShCoeff.dataDatetime], volumeGs150)
+scatter([graceMonthlyShCoeff.dataDatetime], volumeGs150, 'DisplayName', 'GRACE Measured')
+hold on
+plot([graceMonthlyShCoeff.dataDatetime], ylinearFitGs150, 'r--',...
+    'DisplayName', ['y = ', num2str(linearFitGs150(1)), 'x + ', num2str(linearFitGs150(2)), '; R^2 = ', num2str(fitErrorGs150.rsquared)])
+grid on
 xlabel('Time [years]')
 ylabel('Volumetric Water Mass Surface Change [km^3]')
-title('Greenland Ice Loss from Gaussian Smoothing Radius 150 km')
+title(['Greenland Ice Loss from Gaussian Smoothing Radius 150 km; Avg = ', num2str(averageYearlyLossGs150), ' Gigatons/year'])
+legend('show', 'location', 'Best')
 
 figure
-scatter([graceMonthlyShCoeff.dataDatetime], volumeGs300)
+scatter([graceMonthlyShCoeff.dataDatetime], volumeGs300, 'DisplayName', 'GRACE Derived')
+hold on
+plot([graceMonthlyShCoeff.dataDatetime], ylinearFitGs300, 'r--',...
+    'DisplayName', ['y = ', num2str(linearFitGs300(1)), 'x + ', num2str(linearFitGs300(2)), '; R^2 = ', num2str(fitErrorGs300.rsquared)])
+grid on
 xlabel('Time [years]')
 ylabel('Volumetric Water Mass Surface Change [km^3]')
-title('Greenland Ice Loss from Gaussian Smoothing Radius 300 km')
+title(['Greenland Ice Loss from Gaussian Smoothing Radius 300 km; Avg = ', num2str(averageYearlyLossGs300), ' Gigatons/year'])
+legend('show', 'location', 'Best')
 
 figure
-scatter([graceMonthlyShCoeff.dataDatetime], volumeGs450)
+scatter([graceMonthlyShCoeff.dataDatetime], volumeGs450, 'DisplayName', 'GRACE Derived')
+hold on
+plot([graceMonthlyShCoeff.dataDatetime], ylinearFitGs450, 'r--',...
+    'DisplayName', ['y = ', num2str(linearFitGs450(1)), 'x + ', num2str(linearFitGs450(2)), '; R^2 = ', num2str(fitErrorGs450.rsquared)])
+grid on
 xlabel('Time [years]')
 ylabel('Volumetric Water Mass Surface Change [km^3]')
-title('Greenland Ice Loss from Gaussian Smoothing Radius 450 km')
+title(['Greenland Ice Loss from Gaussian Smoothing Radius 450 km; Avg = ', num2str(averageYearlyLossGs450), ' Gigatons/year'])
+legend('show', 'location', 'Best')
 
 figure
-scatter([graceMonthlyTvg(2:end).dataDatetime], averageYearlyLossGs450)
-
-figure
-scatter([graceMonthlyShCoeff.dataDatetime], volumeSmoothedKernel)
+scatter([graceMonthlyShCoeff.dataDatetime], volumeSmoothedKernel, 'DisplayName', 'GRACE Derived')
+hold on
+plot([graceMonthlyShCoeff.dataDatetime], ylinearFitBasin, 'r--',...
+    'DisplayName', ['y = ', num2str(linearFitBasin(1)), 'x + ', num2str(linearFitBasin(2)), '; R^2 = ', num2str(fitErrorBasin.rsquared)])
+grid on
 xlabel('Time [years]')
 ylabel('Volumetric Water Mass Surface Change [km^3]')
-title('Greenland Ice Loss from Regional Basin Average')
+title(['Greenland Ice Loss from Regional Basin Average; Avg = ', num2str(averageYearlyLossBasin), ' Gigatons/year'])
+legend('show', 'location', 'Best')
+
+figure
+scatter([graceMonthlyShCoeff.dataDatetime], seaLevelRiseGs150*10e6, 'ro', 'DisplayName', 'Gaussian Smoohting r = 150 km')
+hold on
+scatter([graceMonthlyShCoeff.dataDatetime], seaLevelRiseGs300*10e6, 'go', 'DisplayName', 'Gaussian Smoohting r = 300 km')
+scatter([graceMonthlyShCoeff.dataDatetime], seaLevelRiseGs450*10e6, 'bo', 'DisplayName', 'Gaussian Smoohting r = 450 km')
+grid on
+xlabel('Time [years]')
+ylabel('Mean Sea Level Rise [mm]')
+title('GRACE Derived Mean Sea Level Rise')
+legend('Show', 'Location', 'Best')
