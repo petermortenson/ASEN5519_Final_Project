@@ -19,7 +19,7 @@ end
 % package as an input so that it can be added to the MATLAB path.
 
 % Get GIA netcdf data
-geoidReboundRate = ncread(".\data\Tellus_GIA_L3_PELTIER_ICE6G-D_1-DEG_v1.0.nc", "GIA_mass_rate_0km_smooth");
+geoidReboundRate = ncread("Tellus_GIA_L3_PELTIER_ICE6G-D_1-DEG_v1.0.nc", "GIA_mass_rate_0km_smooth");
 latBounds = -89:1:90;
 lonBounds = 0:1:359;
 [lonGrid, latGrid] = meshgrid(lonBounds, latBounds);
@@ -60,7 +60,7 @@ for kk = 1:numFiles
 end
 
 % Construct basin kernel
-greenlandBorder = load(".\data\Greenland_Border_Lat_long");
+greenlandBorder = load("Greenland_Border_Lat_long");
 greenland = geopolyshape(greenlandBorder(:,1), greenlandBorder(:,2));
 basinKernel = isinterior(greenland, geopointshape(latGrid(:), lonGrid(:)));
 basinKernel = double(reshape(basinKernel, [180, 360]));
