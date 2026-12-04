@@ -1,5 +1,6 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
+% This function reads the LLN data file and outputs them to a data
+% structure.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function loadLoveNumbers = getLoadLoveNumbers(pathToDataFile)
 
@@ -12,12 +13,12 @@ function loadLoveNumbers = getLoadLoveNumbers(pathToDataFile)
         data = textscan(fid, '%f %f %f %f %f %f', 'HeaderLines', 1);
         fclose(fid);
         % Create output data structure
-        loadLoveNumbers.degree = data{:,1};
-        loadLoveNumbers.h = data{:,2};
-        loadLoveNumbers.l = data{:,3};
-        loadLoveNumbers.k = data{:,4};
-        loadLoveNumbers.nl = data{:,5};
-        loadLoveNumbers.nk = data{:,6};
+        loadLoveNumbers.degree = [0; data{:,1}];
+        loadLoveNumbers.h = [0; data{:,2}];
+        loadLoveNumbers.l = [0; data{:,3}];
+        loadLoveNumbers.k = [0; data{:,4}];
+        loadLoveNumbers.nl = [0; data{:,5}];
+        loadLoveNumbers.nk = [0; data{:,6}];
     else
         error('Folder does not exist; check input path... exiting');
     end
