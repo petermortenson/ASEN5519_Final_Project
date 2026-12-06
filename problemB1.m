@@ -71,29 +71,47 @@ graceMonthlyTvg(164).csFormat = vec2cs([graceMonthlyTvg(164).degree graceMonthly
 ewhJune2018 = gshs_grid(graceMonthlyTvg(164).csFormat, deg2rad(lonBounds),...
     deg2rad(latBounds), constants.EARTH_RADIUS, 'height', 0, 'max_lm',...
     60, 'quant', 'water', 'sub_WGS84', false);
-% for rr = 1:length(latBounds)
-%     for hh = 1:length(graceMonthlyTvg(1).degree)
-%         pnmFull(rr, hh) = f_nlegendre_fun_rec_fast(graceMonthlyTvg(1).degree(hh),...
-%             graceMonthlyTvg(1).order(hh), cos(deg2rad(latBounds(rr))));
-%     end
-% end
-% verticalDeformationJune2018 = constants.EARTH_RADIUS *...
-%                 dot((loadLoveHn./(1+loadLoveKn)), graceMonthlyTvg(164).Cnm .*...
-%                 cos(graceMonthlyTvg(164).order*deg2rad(lonBounds)) +...
-%                 graceMonthlyTvg(164).Snm .*...
-%                 sin(graceMonthlyTvg(164).order*deg2rad(lonBounds)).*pnmFull');
+try
+    load("pnmFull.mat")
+catch
+    for rr = 1:length(latBounds)
+        for hh = 1:length(graceMonthlyTvg(1).degree)
+            pnmFull(rr, hh) = f_nlegendre_fun_rec_fast(graceMonthlyTvg(1).degree(hh),...
+                graceMonthlyTvg(1).order(hh), cos(deg2rad(latBounds(rr)+90)));
+        end
+    end
+    save("pnmFull")
+end
+
+verticalDeformationJune2018 = (constants.EARTH_RADIUS *...
+                (((loadLoveHn./(1+loadLoveKn))' .* graceMonthlyTvg(164).Cnm) .*...
+                cos(graceMonthlyTvg(164).order*deg2rad(lonBounds)) +...
+                ((loadLoveHn./(1+loadLoveKn))' .* graceMonthlyTvg(164).Snm) .*...
+                sin(graceMonthlyTvg(164).order*deg2rad(lonBounds)))'*pnmFull')';
 
 load coastlines.mat
 
 figure 
-worldmap([-15 5], [-75 -35]);
-geoshow(latGrid,lonGrid,ewhJune2018,'DisplayType', 'texturemap');
-colorbar; colormap(redblue(600))
+worldmap([-15 15], [-85 -30]);
+geoshow(latGrid,lonGrid,ewhJune2018*1e2,'DisplayType', 'texturemap');
+colorbar; colormap(jet(600))
 hold on; geoshow(coastlat, coastlon,'DisplayType','line', 'Color','black');
+clim([-75 +125])
 setm(gca,'MLabelParallel','south')
 set(gca,'fontsize',16,'fontweight','bold');
 setm(gca,'fontsize',16,'fontweight','bold');
-title('Unfiltered Equivalent Water Height for June 2018, n = 60 [m]')
+title('GRACE Estimated Equivalent Water Height (Unfiltered) for June 2018, n = 60 [cm]')
+
+figure 
+worldmap([-15 15], [-85 -30]);
+geoshow(latGrid,lonGrid,verticalDeformationJune2018*1e2,'DisplayType', 'texturemap');
+colorbar; colormap(jet(600))
+hold on; geoshow(coastlat, coastlon,'DisplayType','line', 'Color','black');
+clim([-2.5 +2.5])
+setm(gca,'MLabelParallel','south')
+set(gca,'fontsize',16,'fontweight','bold');
+setm(gca,'fontsize',16,'fontweight','bold');
+title('GRACE Estimated Vertical Deformation for June 2018, n = 60 [cm]')
 
 figure
 plot(amazonGnssData(1).dataDatetime, amazonGnssData(1).dailyVariation*1e2, 'DisplayName', amazonGnssData(1).siteName)
@@ -120,6 +138,18 @@ end
 xlabel('Time')
 ylabel('Temporally Corrected Vertical Deformation [cm]')
 title('Monthly Variations in Amazonian GNSS Station Height')
+legend('show', 'Location', 'bestoutside')
+fontsize(16, "points")
+
+figure
+plot([graceMonthlyTvg.dataDatetime], [gnssSite(1).graceVerticalDeformation]*1e2, 'DisplayName', amazonGnssData(1).siteName)
+hold on
+for jj = 2:numGnssSites
+    plot([graceMonthlyTvg.dataDatetime], [gnssSite(jj).graceVerticalDeformation]*1e2, 'DisplayName', amazonGnssData(jj).siteName)
+end
+xlabel('Time')
+ylabel('Vertical Deformation [cm]')
+title('GRACE Estimated Monthly Variations in Amazonian GNSS Station Height')
 legend('show', 'Location', 'bestoutside')
 fontsize(16, "points")
 
