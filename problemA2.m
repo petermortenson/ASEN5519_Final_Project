@@ -107,7 +107,7 @@ for nn = 1:numFiles
     ewh(nn).gs450 = gshs_grid(graceMonthlyTvg(nn).csFormatGs450, deg2rad(lonBounds),...
         deg2rad(latBounds), constants.EARTH_RADIUS, 'height', 0, 'max_lm',...
         60, 'quant', 'water', 'sub_WGS84', false)/1000;
-if nn == 1
+
     volumeGs150(nn) = sum(sum(ewh(nn).gs150 .* cellArea .* basinKernel));
     volumeGs300(nn) = sum(sum(ewh(nn).gs300 .* cellArea .* basinKernel));
     volumeGs450(nn) = sum(sum(ewh(nn).gs450 .* cellArea .* basinKernel));
@@ -115,15 +115,6 @@ if nn == 1
     seaLevelRiseGs150(nn) = -1*volumeGs150(nn)/constants.GLOBAL_OCEAN_SURFACE_AREA;
     seaLevelRiseGs300(nn) = -1*volumeGs300(nn)/constants.GLOBAL_OCEAN_SURFACE_AREA;
     seaLevelRiseGs450(nn) = -1*volumeGs450(nn)/constants.GLOBAL_OCEAN_SURFACE_AREA;
-else
-    volumeGs150(nn) = sum(sum(ewh(nn).gs150 .* cellArea .* basinKernel));
-    volumeGs300(nn) = sum(sum(ewh(nn).gs300 .* cellArea .* basinKernel));
-    volumeGs450(nn) = sum(sum(ewh(nn).gs450 .* cellArea .* basinKernel));
-
-    seaLevelRiseGs150(nn) = -1*volumeGs150(nn)/constants.GLOBAL_OCEAN_SURFACE_AREA;
-    seaLevelRiseGs300(nn) = -1*volumeGs300(nn)/constants.GLOBAL_OCEAN_SURFACE_AREA;
-    seaLevelRiseGs450(nn) = -1*volumeGs450(nn)/constants.GLOBAL_OCEAN_SURFACE_AREA;
-end
     
 end
 
@@ -159,6 +150,8 @@ end
 volumeRegionalAvg = sum(regoinalAvgEwh, 2) * greenlandArea;
 
 averageYearlyLossRegional = mean(diff(volumeRegionalAvg)'./diff([graceMonthlyTvg.dataDecimalYear]));
+
+seaLevelRiseRegionalAvg = -1*volumeRegionalAvg/constants.GLOBAL_OCEAN_SURFACE_AREA;
 
 [linearFitRegionalAvg, fitErrorRegionalAvg] = polyfit([graceMonthlyTvg.dataDecimalYear], volumeRegionalAvg, 1);
 ylinearFitBasin = linearFitRegionalAvg(1)*[graceMonthlyTvg.dataDecimalYear] + linearFitRegionalAvg(2);
@@ -285,6 +278,7 @@ scatter([graceMonthlyShCoeff.dataDatetime], seaLevelRiseGs150*1e6, 'ro', 'Displa
 hold on
 scatter([graceMonthlyShCoeff.dataDatetime], seaLevelRiseGs300*1e6, 'go', 'DisplayName', 'Gaussian Smoohting r = 300 km')
 scatter([graceMonthlyShCoeff.dataDatetime], seaLevelRiseGs450*1e6, 'bo', 'DisplayName', 'Gaussian Smoohting r = 450 km')
+scatter([graceMonthlyShCoeff.dataDatetime], seaLevelRiseRegionalAvg*1e6, 'mo', 'DisplayName', 'Regional (Basin) Averaging')
 grid on
 xlabel('Time [years]')
 ylabel('Mean Sea Level Rise [mm]')
