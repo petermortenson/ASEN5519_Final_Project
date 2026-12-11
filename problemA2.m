@@ -72,7 +72,7 @@ basinKernel = isinterior(greenland, geopointshape(latGrid(:), lonGrid(:)));
 basinKernel = double(reshape(basinKernel, [180, 360]));
 
 % Perform GSHA on the basin kernel
-basinKernelShCoeffCsGrid = gsha(basinKernel, 'aq', 'cell', 60);
+basinKernelShCoeffCsGrid = gsha(flipud(basinKernel), 'aq', 'cell', 60);
 [basinKernelShCoeff.Cnm, basinKernelShCoeff.Snm, ~] = cs2vec(basinKernelShCoeffCsGrid, false);
 basinKernelShCoeff.Cnm = basinKernelShCoeff.Cnm';
 basinKernelShCoeff.Snm = basinKernelShCoeff.Snm';
@@ -147,11 +147,11 @@ for yy = 1:numFiles
         
         % Divide Earth radius by 1000 so that EWH is in km
         ewhConstant = (((constants.EARTH_RADIUS/1000) * constants.AVG_EARTH_DENSITY) /...
-        (3 * constants.WATER_DENSITY * (greenlandAreaSteradians))) .*...
-        ((2 * (uu-1) + 1) ./ (1 + loadLoveKn));
+        (3 * constants.WATER_DENSITY * (greenlandAreaSteradians))) *...
+        ((2 * (uu-1) + 1) / (1 + loadLoveKn));
 
-        regoinalAvgEwh(yy,uu) = ewhConstant * (sum(basinKernelShCoeff.Cnm(degreeIndexes) .* graceMonthlyTvg(yy).Cnm(degreeIndexes)) + ...
-        sum(basinKernelShCoeff.Snm(degreeIndexes) .* graceMonthlyTvg(yy).Snm(degreeIndexes)));
+        regoinalAvgEwh(yy,uu) = ewhConstant * (sum(4*pi*basinKernelShCoeff.Cnm(degreeIndexes) .* graceMonthlyTvg(yy).Cnm(degreeIndexes)) + ...
+        sum(4*pi*basinKernelShCoeff.Snm(degreeIndexes) .* graceMonthlyTvg(yy).Snm(degreeIndexes)));
 
         degreeIndexes = [];
     end
@@ -269,7 +269,7 @@ legend('show', 'location', 'Best')
 fontsize(16, "points")
 
 figure
-scatter([graceMonthlyShCoeff.dataDatetime], volumeRegionalAvg, 'DisplayName', 'GRACE Derived')
+plot([graceMonthlyShCoeff.dataDatetime], volumeRegionalAvg, 'DisplayName', 'GRACE Derived')
 hold on
 plot([graceMonthlyShCoeff.dataDatetime], ylinearFitBasin, 'r--',...
     'DisplayName', ['y = ', num2str(linearFitRegionalAvg(1)), 'x + ', num2str(linearFitRegionalAvg(2)), '; R^2 = ', num2str(fitErrorRegionalAvg.rsquared)])
