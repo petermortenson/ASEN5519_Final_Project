@@ -42,7 +42,7 @@ for jj = 1:numGnssSites
     %Calculate the legendre function
     for hh = 1:length(graceMonthlyTvg(1).degree)
         pnm(hh) = f_nlegendre_fun_rec_fast(graceMonthlyTvg(1).degree(hh),...
-            graceMonthlyTvg(1).order(hh), cos(deg2rad(siteLat)));
+            graceMonthlyTvg(1).order(hh), cos(deg2rad(siteLat+90)));
     end
 
     for yy = 1:numGraceFiles
@@ -54,7 +54,7 @@ for jj = 1:numGnssSites
         end
         gnssSite(jj).graceVerticalDeformation(yy) = constants.EARTH_RADIUS *...
                 dot((loadLoveHn./(1+loadLoveKn)), graceMonthlyTvg(yy).Cnm .*...
-                cos(graceMonthlyTvg(1).order*deg2rad(siteLon)) +...
+                cos(graceMonthlyTvg(1).order*deg2rad(siteLon)).*pnm' +...
                 graceMonthlyTvg(yy).Snm .*...
                 sin(graceMonthlyTvg(1).order*deg2rad(siteLon)).*pnm');
     end
@@ -147,6 +147,7 @@ hold on
 for jj = 2:numGnssSites
     plot([graceMonthlyTvg.dataDatetime], [gnssSite(jj).graceVerticalDeformation]*1e2, 'DisplayName', amazonGnssData(jj).siteName)
 end
+ylim([-6, 6])
 xlabel('Time')
 ylabel('Vertical Deformation [cm]')
 title('GRACE Estimated Monthly Variations in Amazonian GNSS Station Height')
